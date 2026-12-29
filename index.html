@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>99 Nights: The Bunker</title>
+<style>
+:root{color-scheme:dark;--bg:#101817;--panel:#1a2825;--line:#34443e;--mint:#9ee3bd;--gold:#e8c779;--muted:#a9b8ae;--red:#e58c7c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#263a32,#101817 60%);color:#edf3ed;font:16px/1.5 system-ui,Segoe UI,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:28px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.kicker{color:var(--mint);text-transform:uppercase;letter-spacing:.18em;font-size:.75rem;font-weight:800}.title{font-size:clamp(2rem,6vw,3.8rem);line-height:1.03;margin:6px 0}.subtitle{color:var(--muted);max-width:620px;margin:10px 0 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:11px 15px;color:#edf3ed;background:#263832;transition:.15s}button:hover{transform:translateY(-2px);border-color:var(--mint)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}.reset{background:transparent}
+.hero{margin:24px 0 18px;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,#263a32,#1a2825)}
+.progress-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.night{font-size:1.5rem;font-weight:800}.night span{color:var(--mint)}.track{height:10px;background:#101817;border-radius:20px;overflow:hidden;margin-top:14px}.fill{height:100%;width:0;background:linear-gradient(90deg,#70b98e,#c4e7a8);transition:width .3s}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}.stat .label{font-size:.8rem;color:var(--muted)}.stat strong{display:block;font-size:1.55rem;margin:3px 0}.meter{height:6px;background:#0e1714;border-radius:10px;overflow:hidden}.meter i{display:block;height:100%;background:var(--mint);width:50%}
+.layout{display:grid;grid-template-columns:1.3fr .7fr;gap:14px}.panel h2{margin:0 0 12px;font-size:1.15rem}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.action{background:#202f2a;text-align:left;min-height:100px}.action b{display:block;color:var(--mint);margin-bottom:3px}.action small{color:var(--muted);display:block;line-height:1.35}.log{height:250px;overflow:auto;padding-right:5px}.entry{padding:9px 0;border-bottom:1px solid #304039;color:#c8d4cb;font-size:.9rem}.entry:first-child{color:#edf3ed}.note{color:var(--muted);font-size:.85rem;margin:12px 0 0}.event{border-left:3px solid var(--gold);padding:10px 12px;background:#2a3026;border-radius:0 10px 10px 0;margin:12px 0}.footer{color:var(--muted);text-align:center;font-size:.8rem;margin-top:24px}
+.overlay{position:fixed;inset:0;background:#08100edc;display:grid;place-items:center;padding:20px;z-index:5}.modal{max-width:480px;background:#1a2825;border:1px solid var(--line);border-radius:20px;padding:28px;text-align:center}.modal h2{font-size:2rem;margin:4px}.modal p{color:var(--muted)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.actions{grid-template-columns:1fr 1fr}}@media(max-width:420px){.actions{grid-template-columns:1fr}.wrap{padding:20px 12px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><div class="kicker">A quiet survival challenge</div><h1 class="title">99 Nights<br>in the Bunker</h1><p class="subtitle">The storm has covered the world above. Keep your little shelter running, manage your supplies, and make it through all 99 nights.</p></div><button class="reset" id="reset">↻ New run</button></header>
+<section class="hero"><div class="progress-head"><div><div class="kicker">Your objective</div><div class="night">Night <span id="night">1</span> <span style="color:#edf3ed;font-size:1rem;font-weight:500">/ 99</span></div></div><div style="text-align:right"><div class="kicker">Bunker status</div><strong id="status">Holding steady</strong></div></div><div class="track"><div class="fill" id="progress"></div></div></section>
+<section class="stats" id="stats"></section>
+<div class="layout"><section class="panel"><h2>Choose today's task</h2><div class="actions" id="actions"></div><p class="note">You can take one main action each day. Your supplies are used when night falls.</p><div class="event" id="event">The bunker hums softly. A new day begins.</div></section>
+<aside class="panel"><h2>Bunker journal</h2><div class="log" id="log" aria-live="polite"></div></aside></div>
+<div class="footer">A strategy game about planning, patience, and making every supply count.</div>
+</main><div id="overlay" class="overlay" hidden><div class="modal"><div class="kicker">Run complete</div><h2 id="endTitle">You made it!</h2><p id="endText"></p><button id="again">Play again</button></div></div>
+<script>
+const initial=()=>({day:1,food:12,water:12,power:55,air:80,health:100,morale:75,done:false,log:["Day 1 — You seal the bunker door. The long wait begins."]});
+let game=load();
+function load(){try{return JSON.parse(localStorage.getItem("bunker99-save"))||initial()}catch{return initial()}}
+function save(){localStorage.setItem("bunker99-save",JSON.stringify(game))}
+const actions=[
+["food","Forage stores","+5 food","Sort the emergency pantry and find sealed supplies.",{food:5}],
+["water","Collect water","+5 water","Filter condensation and collect clean rainwater.",{water:5}],
+["power","Tune generator","+18 power","Carefully improve the generator's efficiency.",{power:18}],
+["air","Service vents","+18 air","Clean the filters and restore fresh airflow.",{air:18}],
+["grow","Tend the grow room","+3 food, +2 morale","Care for the small indoor garden.",{food:3,morale:2}],
+["rest","Rest and recover","+15 health, +12 morale","Take a calm day to recover your energy.",{health:15,morale:12}],
+["repair","Patch the bunker","+10 health","Fix small leaks and reinforce the shelter.",{health:10,power:4}],
+["radio","Listen to the radio","+8 morale","Search for a friendly signal from outside.",{morale:8,power:-3}]
+];
+const names={food:"Food",water:"Water",power:"Power",air:"Air quality",health:"Health",morale:"Morale"};
+function clamp(n){return Math.max(0,Math.min(100,n))}
+function render(){
+document.getElementById("night").textContent=Math.min(game.day,99);
+document.getElementById("progress").style.width=(Math.min(game.day-1,99)/99*100)+"%";
+document.getElementById("status").textContent=game.done?(game.day>99?"Safe at last":"Run ended"):(game.health<30||game.air<20?"Needs attention":"Holding steady");
+document.getElementById("stats").innerHTML=["food","water","power","air","health","morale"].map(k=>{let v=game[k];return '<div class="stat"><div class="label">'+names[k]+'</div><strong>'+v+(k==="food"||k==="water"?" portions":"%")+'</strong><div class="meter"><i style="width:'+clamp(v)+'%;background:'+(v<25?'#e58c7c':'#9ee3bd')+'"></i></div></div>'}).join("");
+document.getElementById("actions").innerHTML=actions.map((a,i)=>'<button class="action" data-i="'+i+'" '+(game.done?'disabled':'')+'><b>'+a[1]+' · '+a[2]+'</b><small>'+a[3]+'</small></button>').join("");
+document.querySelectorAll(".action").forEach(b=>b.addEventListener("click",()=>act(Number(b.dataset.i))));
+document.getElementById("log").innerHTML=game.log.slice().reverse().map(x=>'<div class="entry">'+x+'</div>').join("");
+document.getElementById("overlay").hidden=!game.done;
+if(game.done){document.getElementById("endTitle").textContent=game.day>99?"99 nights survived!":"The run has ended";document.getElementById("endText").textContent=game.day>99?"You kept the bunker running through every night. A new morning is waiting above.":"Your bunker could not keep going this time. Try a different plan and see how far you can get."}
+}
+function say(t){game.log.push("Night "+Math.min(game.day,99)+" — "+t);if(game.log.length>35)game.log.shift()}
+function act(i){
+if(game.done)return;const a=actions[i];Object.entries(a[4]).forEach(([k,v])=>game[k]=k==="food"||k==="water"?Math.max(0,game[k]+v):clamp(game[k]+v));
+say(a[1]+". "+a[3]);let msg="";let roll=Math.random();
+if(roll<.22){game.power=clamp(game.power-7);msg="A power fluctuation drains 7 power."}
+else if(roll<.42){game.water=Math.max(0,game.water-1);msg="A pipe drips overnight. 1 water is lost."}
+else if(roll<.62){game.air=clamp(game.air-6);msg="Dust slips through a vent. Air quality drops by 6."}
+else if(roll<.82){game.morale=clamp(game.morale+4);msg="A hopeful radio message lifts everyone's spirits."}
+else{game.food=Math.max(0,game.food-1);msg="A few stored portions spoil."}
+if(game.food>0)game.food--;else game.health=clamp(game.health-12);
+if(game.water>0)game.water--;else game.health=clamp(game.health-14);
+game.power=clamp(game.power-4);if(game.power===0)game.health=clamp(game.health-5);
+game.air=clamp(game.air-2);if(game.air===0)game.health=clamp(game.health-10);
+game.morale=clamp(game.morale-1);if(game.morale===0)game.health=clamp(game.health-3);
+say(msg+" Supplies used: 1 food, 1 water, 4 power.");
+game.day++;
+if(game.health<=0||game.day>100)game.done=true;
+document.getElementById("event").textContent=msg||"The night passes quietly.";
+save();render();
+}
+function reset(){game=initial();save();document.getElementById("event").textContent="The bunker hums softly. A new day begins.";render()}
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("Start a fresh run? Your current saved run will be replaced."))reset()});
+document.getElementById("again").addEventListener("click",reset);
+render();
+</script></body></html>
